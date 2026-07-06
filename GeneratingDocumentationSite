@@ -9,15 +9,57 @@ DOCC_ARCHIVE_PATH="${DOCC_ARCHIVE_PATH:-./$TARGET_NAME.doccarchive}"
 DOCS_OUTPUT_PATH="${DOCS_OUTPUT_PATH:-./docs}"
 HOSTING_BASE_PATH="${HOSTING_BASE_PATH:-$TARGET_NAME}"
 BUNDLE_IDENTIFIER="${BUNDLE_IDENTIFIER:-com.swift-man.$TARGET_NAME}"
-BUNDLE_VERSION="${BUNDLE_VERSION:-0.9.1}"
+VERSION_FILE="${VERSION_FILE:-VERSION.txt}"
+if [ -z "${BUNDLE_VERSION+x}" ] && [ -f "$VERSION_FILE" ]; then
+  BUNDLE_VERSION="$(tr -d '[:space:]' < "$VERSION_FILE")"
+else
+  BUNDLE_VERSION="${BUNDLE_VERSION:-0.9.1}"
+fi
+if [ -z "$BUNDLE_VERSION" ]; then
+  echo "error: bundle version is empty" >&2
+  exit 1
+fi
 MINIMUM_ACCESS_LEVEL="${MINIMUM_ACCESS_LEVEL:-public}"
+DUMP_SYMBOL_GRAPH_TIMEOUT_SECONDS="${DUMP_SYMBOL_GRAPH_TIMEOUT_SECONDS:-300}"
 DOCC="$(xcrun --find docc)"
+
+run_with_timeout() {
+  timeout_seconds="$1"
+  shift
+
+  if [ "$timeout_seconds" -le 0 ]; then
+    "$@"
+    return $?
+  fi
+
+  "$@" &
+  command_pid=$!
+  elapsed_seconds=0
+
+  while kill -0 "$command_pid" 2>/dev/null; do
+    if [ "$elapsed_seconds" -ge "$timeout_seconds" ]; then
+      echo "error: command timed out after ${timeout_seconds}s: $*" >&2
+      kill "$command_pid" 2>/dev/null || true
+      wait "$command_pid" 2>/dev/null || true
+      return 124
+    fi
+
+    sleep 1
+    elapsed_seconds=$((elapsed_seconds + 1))
+  done
+
+  wait "$command_pid"
+}
 
 rm -rf "$SYMBOL_GRAPH_PATH" "$DOCS_OUTPUT_PATH" "$DOCC_ARCHIVE_PATH"
 mkdir -p "$SYMBOL_GRAPH_PATH"
 
 swift build
-if ! swift package dump-symbol-graph --minimum-access-level "$MINIMUM_ACCESS_LEVEL"; then
+find "$PACKAGE_BUILD_PATH" -path "*/symbolgraph/$TARGET_NAME*.symbols.json" \
+  -exec rm -f {} \;
+
+if ! run_with_timeout "$DUMP_SYMBOL_GRAPH_TIMEOUT_SECONDS" \
+  swift package dump-symbol-graph --minimum-access-level "$MINIMUM_ACCESS_LEVEL"; then
   echo "warning: dump-symbol-graph exited non-zero; continuing if $TARGET_NAME symbols were emitted" >&2
 fi
 
