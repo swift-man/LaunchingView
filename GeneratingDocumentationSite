@@ -23,6 +23,40 @@ MINIMUM_ACCESS_LEVEL="${MINIMUM_ACCESS_LEVEL:-public}"
 DUMP_SYMBOL_GRAPH_TIMEOUT_SECONDS="${DUMP_SYMBOL_GRAPH_TIMEOUT_SECONDS:-300}"
 DOCC="$(xcrun --find docc)"
 
+case "$DUMP_SYMBOL_GRAPH_TIMEOUT_SECONDS" in
+  ''|*[!0-9]*)
+    echo "error: DUMP_SYMBOL_GRAPH_TIMEOUT_SECONDS must be a non-negative integer" >&2
+    exit 1
+    ;;
+esac
+
+if [ ! -f Package.swift ]; then
+  echo "error: Package.swift not found; run this script from the package root" >&2
+  exit 1
+fi
+
+if [ ! -d "$DOCC_CATALOG_PATH" ]; then
+  echo "error: DocC catalog not found at $DOCC_CATALOG_PATH" >&2
+  exit 1
+fi
+
+if (set -m) 2>/dev/null; then
+  set -m
+fi
+
+terminate_command() {
+  signal="$1"
+  command_pid="$2"
+  command_pgid="$(ps -o pgid= -p "$command_pid" 2>/dev/null | tr -d ' ')"
+  shell_pgid="$(ps -o pgid= -p $$ 2>/dev/null | tr -d ' ')"
+
+  if [ -n "$command_pgid" ] && [ "$command_pgid" != "$shell_pgid" ]; then
+    kill -"$signal" "-$command_pgid" 2>/dev/null || kill -"$signal" "$command_pid" 2>/dev/null || true
+  else
+    kill -"$signal" "$command_pid" 2>/dev/null || true
+  fi
+}
+
 run_with_timeout() {
   timeout_seconds="$1"
   shift
@@ -39,7 +73,9 @@ run_with_timeout() {
   while kill -0 "$command_pid" 2>/dev/null; do
     if [ "$elapsed_seconds" -ge "$timeout_seconds" ]; then
       echo "error: command timed out after ${timeout_seconds}s: $*" >&2
-      kill "$command_pid" 2>/dev/null || true
+      terminate_command TERM "$command_pid"
+      sleep 2
+      terminate_command KILL "$command_pid"
       wait "$command_pid" 2>/dev/null || true
       return 124
     fi
@@ -84,10 +120,13 @@ fi
   --output-path "$DOCS_OUTPUT_PATH" \
   --hosting-base-path "$HOSTING_BASE_PATH"
 
-HOSTING_BASE_PATH="/${HOSTING_BASE_PATH#/}"
-export HOSTING_BASE_PATH
+STATIC_HOSTING_BASE_PATH="/${HOSTING_BASE_PATH#/}"
+if [ "$STATIC_HOSTING_BASE_PATH" = "/" ]; then
+  STATIC_HOSTING_BASE_PATH=""
+fi
+export STATIC_HOSTING_BASE_PATH
 perl -0pi -e '
-  my $base = $ENV{"HOSTING_BASE_PATH"};
+  my $base = $ENV{"STATIC_HOSTING_BASE_PATH"};
   s#href="/favicon\.ico"#href="$base/favicon.ico"#g;
   s#href="/favicon\.svg"#href="$base/favicon.svg"#g;
   s#var baseUrl = "/"#var baseUrl = "$base/"#g;
@@ -96,6 +135,6 @@ perl -0pi -e '
 ' "$DOCS_OUTPUT_PATH/index.html"
 
 find "$DOCS_OUTPUT_PATH" -type f -name '*.js' \
-  -exec perl -0pi -e 's/[ \t]+$//mg' {} +
+  -exec perl -pi -e 's/[ \t]+$//g' {} +
 
 rm -rf "$DOCC_ARCHIVE_PATH" "$SYMBOL_GRAPH_PATH"
