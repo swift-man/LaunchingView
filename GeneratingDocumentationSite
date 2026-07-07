@@ -40,10 +40,6 @@ if [ ! -d "$DOCC_CATALOG_PATH" ]; then
   exit 1
 fi
 
-if (set -m) 2>/dev/null; then
-  set -m
-fi
-
 terminate_command() {
   signal="$1"
   command_pid="$2"
@@ -57,6 +53,10 @@ terminate_command() {
   fi
 }
 
+start_command() {
+  perl -MPOSIX=setsid -e 'setsid() or die "setsid: $!"; exec @ARGV or die "exec: $!"' -- "$@" &
+}
+
 run_with_timeout() {
   timeout_seconds="$1"
   shift
@@ -66,7 +66,7 @@ run_with_timeout() {
     return $?
   fi
 
-  "$@" &
+  start_command "$@"
   command_pid=$!
   elapsed_seconds=0
 
@@ -94,8 +94,14 @@ swift build
 find "$PACKAGE_BUILD_PATH" -path "*/symbolgraph/$TARGET_NAME*.symbols.json" \
   -exec rm -f {} \;
 
-if ! run_with_timeout "$DUMP_SYMBOL_GRAPH_TIMEOUT_SECONDS" \
-  swift package dump-symbol-graph --minimum-access-level "$MINIMUM_ACCESS_LEVEL"; then
+dump_symbol_graph_status=0
+run_with_timeout "$DUMP_SYMBOL_GRAPH_TIMEOUT_SECONDS" \
+  swift package dump-symbol-graph --minimum-access-level "$MINIMUM_ACCESS_LEVEL" || dump_symbol_graph_status=$?
+
+if [ "$dump_symbol_graph_status" -eq 124 ]; then
+  echo "error: dump-symbol-graph timed out; aborting DocC generation" >&2
+  exit 124
+elif [ "$dump_symbol_graph_status" -ne 0 ]; then
   echo "warning: dump-symbol-graph exited non-zero; continuing if $TARGET_NAME symbols were emitted" >&2
 fi
 
