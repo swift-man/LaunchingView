@@ -6,6 +6,26 @@
 
 - 아직 릴리즈되지 않은 변경 사항은 여기에 기록합니다.
 
+## 0.9.2 - 2026-07-08
+
+### Added
+
+- `VERSION.txt`를 추가해 LaunchingView의 릴리즈 버전을 파일로 추적하도록 했습니다.
+- `CHANGELOG.md`를 추가해 릴리즈별 변경 사항을 기록하도록 했습니다.
+
+### Changed
+
+- `GeneratingDocumentationSite`가 DocC bundle version 기본값을 `VERSION.txt`에서 읽도록 변경했습니다.
+- `.reviewbot.yml`이 `CHANGELOG.md`와 `VERSION.txt`를 리뷰 대상에 포함하도록 갱신했습니다.
+
+### Fixed
+
+- DocC symbol graph 생성 전에 기존 `LaunchingView` symbol graph를 제거해 오래된 산출물이 재사용될 수 있는 위험을 줄였습니다.
+- `dump-symbol-graph` 실행에 timeout과 process group 종료 처리를 추가해 문서 생성이 무한 대기하거나 하위 프로세스를 남기지 않도록 했습니다.
+- `dump-symbol-graph` timeout 발생 시 불완전한 DocC 산출물을 만들지 않도록 즉시 실패 처리합니다.
+- 스크립트 실행 위치, DocC catalog 존재 여부, timeout 값 검증을 추가해 실패 원인을 명확하게 만들었습니다.
+- `HOSTING_BASE_PATH=/` 환경에서 정적 리소스 경로가 `//`로 변환될 수 있는 edge case를 정리했습니다.
+
 ## 0.9.1 - 2026-05-17
 
 ### Added
