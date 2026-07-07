@@ -11,6 +11,8 @@ review:
     - ".gitignore"
     - "AGENTS.md"
     - "README.md"
+    - "CHANGELOG.md"
+    - "VERSION.txt"
     - "GeneratingDocumentationSite"
     - "Sources/**/*.docc/**/*.md"
 
@@ -83,6 +85,8 @@ review:
     - "AGENTS.md"
     - ".gitignore"
     - "README.md"
+    - "CHANGELOG.md"
+    - "VERSION.txt"
     - "GeneratingDocumentationSite"
     - "Package.swift"
     - ".github/workflows/**/*.yml"
