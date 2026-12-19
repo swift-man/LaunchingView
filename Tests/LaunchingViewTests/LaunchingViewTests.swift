@@ -5,8 +5,8 @@ import SwiftUI
 import Testing
 @testable import LaunchingView
 
-// Match the app-side conformance documented in README.
-extension LaunchingAlertDefaultText: @retroactive DependencyKey {
+// The test module is in the same package, so it omits @retroactive.
+extension LaunchingAlertDefaultText: DependencyKey {
   public static let liveValue = LaunchingAlertDefaultText(
     forceUpdate: .init(title: "필수 업데이트", done: "스토어 열기")
   )
