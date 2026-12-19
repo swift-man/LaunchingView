@@ -5,6 +5,7 @@ import PackageDescription
 
 let package = Package(
     name: "LaunchingView",
+    defaultLocalization: "en",
     platforms: [
       .iOS(.v16),
       .macOS(.v13),
@@ -24,7 +25,8 @@ let package = Package(
             dependencies: [
               .product(name: "ComposableArchitecture", package: "swift-composable-architecture"),
               .product(name: "LaunchingService", package: "LaunchingService"),
-            ]),
+            ],
+            resources: [.process("Resources")]),
         .testTarget(
             name: "LaunchingViewTests",
             dependencies: ["LaunchingView"]),

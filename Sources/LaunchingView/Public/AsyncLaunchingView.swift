@@ -68,6 +68,7 @@ public struct AsyncLaunchingView<Content: View>: View {
     store: StoreOf<Launching>
   ) -> BlockingLaunchView {
     BlockingLaunchView(
+      kind: blockingAlert.kind,
       title: blockingAlert.title,
       message: blockingAlert.message,
       buttonTitle: blockingAlert.buttonTitle,

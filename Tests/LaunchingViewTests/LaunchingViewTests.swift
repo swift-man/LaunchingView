@@ -5,6 +5,13 @@ import SwiftUI
 import Testing
 @testable import LaunchingView
 
+// The test module is in the same package, so it omits @retroactive.
+extension LaunchingAlertDefaultText: DependencyKey {
+  public static let liveValue = LaunchingAlertDefaultText(
+    forceUpdate: .init(title: "필수 업데이트", done: "스토어 열기")
+  )
+}
+
 @Suite("LaunchingView")
 @MainActor
 struct LaunchingViewTests {
@@ -44,6 +51,69 @@ struct LaunchingViewTests {
     }
 
     #expect(!String(describing: type(of: view)).isEmpty)
+  }
+
+  @Test
+  func appLiveDefaultsReachBlockingScreen() {
+    let store = Store(initialState: Launching.State()) {
+      Launching()
+    } withDependencies: {
+      $0.context = .live
+    }
+    let url = URL(string: "https://example.com/update")!
+    store.send(.setAppUpdateStatus(.forcedUpdateRequired(
+      UpdateAlert(title: "", message: "Server message", alertDoneLinkURL: url)
+    )))
+
+    #expect(store.blockingAlert == Launching.State.BlockingAlert(
+      kind: .update,
+      title: "필수 업데이트",
+      message: "Server message",
+      buttonTitle: "스토어 열기",
+      linkURL: url
+    ))
+  }
+
+  @Test(arguments: ["en", "ko"])
+  func localizedAlertResources(_ language: String) throws {
+    let directory = try #require(Bundle.module.url(forResource: language, withExtension: "lproj"))
+    let data = try Data(contentsOf: directory.appendingPathComponent("Localizable.strings"))
+    let strings = try PropertyListDecoder().decode([String: String].self, from: data)
+    for key in ["force.title", "force.message", "optional.title", "optional.message",
+                "notice.title", "update", "later", "cancel", "done"] {
+      let value = try #require(strings[key])
+      #expect(!value.isEmpty && value != key)
+    }
+    #expect(strings["update"] == (language == "ko" ? "업데이트" : "Update"))
+  }
+
+  @Test
+  func emptyUpdateUsesLocalizedDefaults() async {
+    let url = URL(string: "https://example.com/update")!
+    let status = AppUpdateStatus.forcedUpdateRequired(
+      UpdateAlert(title: "", message: "", alertDoneLinkURL: url)
+    )
+    let defaults = LaunchingAlertDefaultText()
+    let force = defaults.forceUpdate
+    #expect(["Update required", "업데이트가 필요합니다"].contains(force.title))
+    #expect(["Update", "업데이트"].contains(force.done))
+    #expect(!force.message.isEmpty && force.message != "force.message")
+    #expect(["Later", "나중에"].contains(defaults.optionalUpdate.cancel))
+    #expect(defaults.optionalUpdate.done == force.done)
+
+    let store = TestStore(initialState: Launching.State()) {
+      Launching()
+    }
+    await store.send(.setAppUpdateStatus(status)) {
+      $0.appUpdateStatus = status
+      $0.blockingAlert = Launching.State.BlockingAlert(
+        kind: .update,
+        title: force.title,
+        message: force.message,
+        buttonTitle: force.done,
+        linkURL: url
+      )
+    }.finish()
   }
 
   @Test
@@ -142,6 +212,7 @@ struct LaunchingViewTests {
       $0.appUpdateStatus = status
       $0.displayContentView = false
       $0.blockingAlert = Launching.State.BlockingAlert(
+        kind: .update,
         title: "Force update",
         message: "Please update now",
         buttonTitle: "Update",
@@ -183,6 +254,7 @@ struct LaunchingViewTests {
       $0.appUpdateStatus = status
       $0.displayContentView = false
       $0.blockingAlert = Launching.State.BlockingAlert(
+        kind: .notice,
         title: "Notice",
         message: "Please read",
         buttonTitle: "Open",
@@ -338,6 +410,7 @@ struct LaunchingViewTests {
       $0.appUpdateStatus = forceStatus
       $0.displayContentView = false
       $0.blockingAlert = Launching.State.BlockingAlert(
+        kind: .update,
         title: "Force update",
         message: "Please update now",
         buttonTitle: "Update",

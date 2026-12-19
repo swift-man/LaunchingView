@@ -15,6 +15,12 @@ struct Launching: Reducer {
   @ObservableState
   struct State: Equatable {
     struct BlockingAlert: Equatable {
+      enum Kind: Equatable {
+        case update
+        case notice
+      }
+
+      var kind: Kind
       var title: String
       var message: String
       var buttonTitle: String
@@ -154,6 +160,7 @@ struct Launching: Reducer {
         state.optionalUpdateAlert = nil
         state.noticeAlert = nil
         state.blockingAlert = State.BlockingAlert(
+          kind: .update,
           title: title,
           message: message,
           buttonTitle: launchingAlertDefaultText.forceUpdate.done,
@@ -192,6 +199,7 @@ struct Launching: Reducer {
           state.displayContentView = false
           state.noticeAlert = nil
           state.blockingAlert = State.BlockingAlert(
+            kind: .notice,
             title: title,
             message: message,
             buttonTitle: launchingAlertDefaultText.notice.done,

@@ -127,6 +127,7 @@ public struct LaunchingView<Content: View, LaunchScreen: View>: View {
     store: StoreOf<Launching>
   ) -> BlockingLaunchView {
     BlockingLaunchView(
+      kind: blockingAlert.kind,
       title: blockingAlert.title,
       message: blockingAlert.message,
       buttonTitle: blockingAlert.buttonTitle,
