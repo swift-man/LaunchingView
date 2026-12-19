@@ -64,7 +64,7 @@ public struct LaunchingAlertDefaultText: Sendable {
     let cancel: String
     let done: String
     
-    public init(title: String = Bundle.main.displayName,
+    public init(title: String = Bundle.main.displayName.isEmpty ? launchingText("notice.title") : Bundle.main.displayName,
                 message: String = "",
                 cancel: String = launchingText("cancel"),
                 done: String = launchingText("done")) {
@@ -91,9 +91,7 @@ public struct LaunchingAlertDefaultText: Sendable {
 @available(iOS 16.0, macOS 13, *)
 @available(tvOS, unavailable)
 @available(watchOS, unavailable)
-extension LaunchingAlertDefaultText: DependencyKey {
-  public static let liveValue = LaunchingAlertDefaultText()
-
+extension LaunchingAlertDefaultText: TestDependencyKey {
   public static var testValue: LaunchingAlertDefaultText {
     LaunchingAlertDefaultText()
   }

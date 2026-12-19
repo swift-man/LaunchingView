@@ -159,11 +159,14 @@ extension RemoteConfigRegisterdKeys: DependencyKey {
 import Dependencies
 import LaunchingView
 
-extension LaunchingAlertDefaultText: DependencyKey {
-  public static var liveValue = LaunchingAlertDefaultText(#...#)
+extension LaunchingAlertDefaultText: @retroactive DependencyKey {
+  public static let liveValue = LaunchingAlertDefaultText(
+    forceUpdate: .init(title: "필수 업데이트", done: "스토어 열기")
+  )
 }
-
 ```
+
+앱 모듈 한 곳에서 위 확장을 선언합니다. 서버에서 제목이나 본문을 비워 보내면 해당 항목에 앱의 기본 문구를 사용합니다. 패키지가 제공하는 한국어·영어 문구를 그대로 쓰려면 `liveValue`에 `LaunchingAlertDefaultText()`를 지정합니다.
 
 ## 설치
 
