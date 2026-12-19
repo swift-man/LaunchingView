@@ -1,0 +1,8 @@
+"force.title" = "Update required";
+"force.message" = "Update to the latest version to continue.";
+"update" = "Update";
+"optional.title" = "A new version is available";
+"optional.message" = "Would you like to update now?";
+"later" = "Later";
+"cancel" = "Cancel";
+"done" = "OK";

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LaunchingView Android Wireframe</title>
+  <style>
+    :root { --accent: #175c56; --surface: #eff5f3; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: clamp(12px, 4vw, 32px); word-break: keep-all; overflow-wrap: anywhere; color: #202124; background: #f5f5f5; font: 14px system-ui, sans-serif; }
+    h1 { max-width: 1040px; margin: 0 auto 24px; font-size: 22px; font-weight: 600; }
+    .states { margin: auto; display: grid; grid-template-columns: repeat(3, minmax(260px, 1fr)); gap: 24px; max-width: 1040px; }
+    .state-label { margin-bottom: 8px; color: #5f6368; font-size: 13px; }
+    .phone { position: relative; aspect-ratio: 9 / 19; overflow: hidden; border: 1px solid #9aa0a6; border-radius: 6px; background: #fff; }
+    .screen { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; padding: 28px; text-align: center; overflow: auto; justify-content: safe center; }
+    .spinner { width: 32px; height: 32px; border: 3px solid #dadce0; border-top-color: var(--accent); border-radius: 50%; }
+    .brand { font-size: 22px; font-weight: 700; margin-bottom: 24px; }
+    @media (prefers-reduced-motion: no-preference) {
+      .spinner { animation: spin 1s linear infinite; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+    }
+    .content { justify-content: flex-start; align-items: stretch; text-align: left; background: #f8f9fa; }
+    .toolbar { margin: -28px -28px 24px; padding: 20px; border-bottom: 1px solid #dadce0; background: #fff; font-size: 18px; font-weight: 600; }
+    .line { height: 12px; margin-bottom: 12px; border: 1px solid #dadce0; background: #fff; }
+    .line.short { width: 62%; }
+    .scrim { position: absolute; inset: 0; display: grid; place-items: safe center; padding: 16px; overflow: auto; background: rgb(0 0 0 / 32%); }
+    .dialog { width: 100%; min-width: 0; padding: 24px; border-radius: 28px; background: var(--surface); }
+    h2 { margin: 0; font-size: 1.375rem; line-height: 1.35; text-wrap: balance; }
+    p { margin: 0; color: #454e4c; line-height: 1.55; text-wrap: balance; }
+    .dialog p { margin-top: 12px; }
+    .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+    button { min-height: 48px; padding: 0 12px; border: none; border-radius: 24px; font: 600 0.875rem system-ui, sans-serif; background: transparent; color: var(--accent); }
+    button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    .blocking { gap: 12px; }
+    .blocking svg { color: var(--accent); flex: none; margin-bottom: 8px; }
+    .blocking button { width: min(100%, 240px); margin-top: 16px; background: var(--accent); color: white; }
+    @media (max-width: 892px) { .states { grid-template-columns: minmax(0, 1fr); max-width: 360px; } }
+  </style>
+</head>
+<body>
+  <h1>LaunchingView Android: 핵심 상태</h1>
+  <main class="states">
+    <!-- 앱 정책 조회와 사용자 초기화 작업이 모두 끝날 때까지 유지되는 슬롯입니다. -->
+    <section>
+      <div class="state-label">앱 시작</div>
+      <div class="phone">
+        <div class="screen">
+          <div class="brand">Sample App</div>
+          <div class="spinner" role="status" aria-label="불러오는 중"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 선택 업데이트는 본문을 유지하고 Material 3 AlertDialog로 선택권을 제공합니다. -->
+    <section>
+      <div class="state-label">선택 업데이트</div>
+      <div class="phone">
+        <div class="screen content">
+          <div class="toolbar">Sample App</div>
+          <div class="line"></div><div class="line"></div><div class="line short"></div>
+        </div>
+        <div class="scrim">
+          <div class="dialog" role="dialog" aria-labelledby="update-title" aria-describedby="update-message">
+            <h2 id="update-title">새 버전이 있어요</h2>
+            <p id="update-message">지금 업데이트하시겠어요?</p>
+            <div class="actions">
+              <button>나중에</button>
+              <button>업데이트</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 강제 업데이트와 종료형 공지는 앱을 종료하지 않고 전체 화면을 차단합니다. -->
+    <section>
+      <div class="state-label">필수 업데이트</div>
+      <div class="phone">
+        <div class="screen blocking">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M12 7v10m-4-4 4 4 4-4"/>
+          </svg>
+          <h2>업데이트가 필요합니다</h2>
+          <p>최신 버전으로 업데이트한 후 이용해 주세요.</p>
+          <button>업데이트</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

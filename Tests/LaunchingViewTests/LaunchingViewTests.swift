@@ -47,6 +47,35 @@ struct LaunchingViewTests {
   }
 
   @Test
+  func emptyUpdateUsesLocalizedDefaults() async {
+    let url = URL(string: "https://example.com/update")!
+    let status = AppUpdateStatus.forcedUpdateRequired(
+      UpdateAlert(title: "", message: "", alertDoneLinkURL: url)
+    )
+    let defaults = LaunchingAlertDefaultText.liveValue
+    let force = defaults.forceUpdate
+    #expect(["Update required", "업데이트가 필요합니다"].contains(force.title))
+    #expect(["Update", "업데이트"].contains(force.done))
+    #expect(!force.message.isEmpty && force.message != "force.message")
+    #expect(["Later", "나중에"].contains(defaults.optionalUpdate.cancel))
+    #expect(defaults.optionalUpdate.done == force.done)
+
+    let store = TestStore(initialState: Launching.State()) {
+      Launching()
+    }
+    await store.send(.setAppUpdateStatus(status)) {
+      $0.appUpdateStatus = status
+      $0.blockingAlert = Launching.State.BlockingAlert(
+        kind: .update,
+        title: force.title,
+        message: force.message,
+        buttonTitle: force.done,
+        linkURL: url
+      )
+    }.finish()
+  }
+
+  @Test
   func launchingAlertDefaultTextCanBeCustomized() {
     let defaultText = LaunchingAlertDefaultText(
       forceUpdate: .init(
@@ -142,6 +171,7 @@ struct LaunchingViewTests {
       $0.appUpdateStatus = status
       $0.displayContentView = false
       $0.blockingAlert = Launching.State.BlockingAlert(
+        kind: .update,
         title: "Force update",
         message: "Please update now",
         buttonTitle: "Update",
@@ -183,6 +213,7 @@ struct LaunchingViewTests {
       $0.appUpdateStatus = status
       $0.displayContentView = false
       $0.blockingAlert = Launching.State.BlockingAlert(
+        kind: .notice,
         title: "Notice",
         message: "Please read",
         buttonTitle: "Open",
@@ -338,6 +369,7 @@ struct LaunchingViewTests {
       $0.appUpdateStatus = forceStatus
       $0.displayContentView = false
       $0.blockingAlert = Launching.State.BlockingAlert(
+        kind: .update,
         title: "Force update",
         message: "Please update now",
         buttonTitle: "Update",

@@ -8,6 +8,11 @@
 import Dependencies
 import Foundation
 
+@usableFromInline
+func launchingText(_ key: String) -> String {
+  Bundle.module.localizedString(forKey: key, value: nil, table: nil)
+}
+
 @available(iOS 16.0, macOS 13, *)
 @available(tvOS, unavailable)
 @available(watchOS, unavailable)
@@ -21,9 +26,9 @@ public struct LaunchingAlertDefaultText: Sendable {
     let message: String
     let done: String
     
-    public init(title: String = Bundle.main.displayName,
-                message: String = "",
-                done: String = "update") {
+    public init(title: String = launchingText("force.title"),
+                message: String = launchingText("force.message"),
+                done: String = launchingText("update")) {
       self.title = title
       self.message = message
       self.done = done
@@ -39,10 +44,10 @@ public struct LaunchingAlertDefaultText: Sendable {
     let cancel: String
     let done: String
     
-    public init(title: String = Bundle.main.displayName,
-                message: String = "",
-                cancel: String = "cancel",
-                done: String = "update") {
+    public init(title: String = launchingText("optional.title"),
+                message: String = launchingText("optional.message"),
+                cancel: String = launchingText("later"),
+                done: String = launchingText("update")) {
       self.title = title
       self.message = message
       self.cancel = cancel
@@ -61,8 +66,8 @@ public struct LaunchingAlertDefaultText: Sendable {
     
     public init(title: String = Bundle.main.displayName,
                 message: String = "",
-                cancel: String = "cancel",
-                done: String = "done") {
+                cancel: String = launchingText("cancel"),
+                done: String = launchingText("done")) {
       self.title = title
       self.message = message
       self.cancel = cancel
@@ -86,7 +91,9 @@ public struct LaunchingAlertDefaultText: Sendable {
 @available(iOS 16.0, macOS 13, *)
 @available(tvOS, unavailable)
 @available(watchOS, unavailable)
-extension LaunchingAlertDefaultText: TestDependencyKey {
+extension LaunchingAlertDefaultText: DependencyKey {
+  public static let liveValue = LaunchingAlertDefaultText()
+
   public static var testValue: LaunchingAlertDefaultText {
     LaunchingAlertDefaultText()
   }
