@@ -179,6 +179,7 @@ struct LaunchingViewTests {
       .optionalUpdateAlert(.presented(.doneTapped(appStoreURL: actionURL)))
     ) {
       $0.optionalUpdateAlert = nil
+      $0.isOptionalUpdateDismissed = true
     }.finish()
 
     #expect(await recorder.openedURLs() == [actionURL])
@@ -375,9 +376,178 @@ struct LaunchingViewTests {
 
     await store.send(.noticeAlert(.dismiss)) {
       $0.noticeAlert = nil
+      $0.isNoticeDismissed = true
     }.finish()
 
     #expect(await recorder.openedURLs() == [url])
+  }
+
+  @Test
+  func returningFromNoticeLinkLeavesAppUsable() async {
+    let status = AppUpdateStatus.notice(
+      NoticeAlert(
+        title: "Notice",
+        message: "Please read",
+        isAppTerminated: false,
+        doneURL: URL(string: "https://example.com/notice")!
+      )
+    )
+    let recorder = ExternalActionRecorder()
+    let store = Store(initialState: Launching.State()) {
+      Launching()
+    } withDependencies: {
+      $0.launchingService = StubLaunchingService(status: status)
+      $0.openURL = OpenURLEffect { url in
+        await recorder.open(url)
+        return true
+      }
+    }
+
+    await store.send(.fetchAppUpdateStatus).finish()
+    #expect(store.withState(\.noticeAlert) != nil)
+
+    await store.send(.noticeAlert(.dismiss)).finish()
+    #expect(await recorder.openedURLs().count == 1)
+
+    // The user returns from the link and the scene becomes active again.
+    await store.send(.fetchAppUpdateStatus).finish()
+    #expect(store.withState(\.noticeAlert) == nil)
+    #expect(store.withState(\.displayContentView))
+  }
+
+  @Test
+  func postponedOptionalUpdateStaysClosedWhenFetchedAgain() async {
+    let store = Store(initialState: Launching.State()) {
+      Launching()
+    }
+
+    store.send(.setAppUpdateStatus(optionalUpdate(message: "New version")))
+    #expect(store.withState(\.optionalUpdateAlert) != nil)
+
+    store.send(.optionalUpdateAlert(.dismiss))
+    // The user leaves the app and the scene becomes active again.
+    store.send(.setAppUpdateStatus(optionalUpdate(message: "New version")))
+
+    #expect(store.withState(\.optionalUpdateAlert) == nil)
+    #expect(store.withState(\.displayContentView))
+  }
+
+  @Test
+  func optionalUpdateStaysClosedAfterReturningFromTheStore() async {
+    let store = Store(initialState: Launching.State()) {
+      Launching()
+    } withDependencies: {
+      $0.openURL = OpenURLEffect { _ in true }
+    }
+    let status = optionalUpdate(message: "New version")
+
+    store.send(.setAppUpdateStatus(status))
+    await store.send(
+      .optionalUpdateAlert(.presented(.doneTapped(appStoreURL: URL(string: "https://example.com/store")!)))
+    ).finish()
+    store.send(.setAppUpdateStatus(status))
+
+    #expect(store.withState(\.optionalUpdateAlert) == nil)
+  }
+
+  @Test
+  func openOptionalUpdateStaysOpenWhenFetchedAgain() async {
+    let store = Store(initialState: Launching.State()) {
+      Launching()
+    }
+
+    store.send(.setAppUpdateStatus(optionalUpdate(message: "New version")))
+    store.send(.setAppUpdateStatus(optionalUpdate(message: "New version")))
+
+    #expect(store.withState(\.optionalUpdateAlert) != nil)
+  }
+
+  @Test(arguments: [AppUpdateStatus.valid, notice(message: "Please read")])
+  func postponedOptionalUpdateIsShownAgainAfterAnotherStatus(_ other: AppUpdateStatus) async {
+    let store = Store(initialState: Launching.State()) {
+      Launching()
+    }
+
+    store.send(.setAppUpdateStatus(optionalUpdate(message: "New version")))
+    store.send(.optionalUpdateAlert(.dismiss))
+    store.send(.setAppUpdateStatus(other))
+    store.send(.setAppUpdateStatus(optionalUpdate(message: "New version")))
+
+    #expect(store.withState(\.optionalUpdateAlert) != nil)
+  }
+
+  @Test
+  func changedOptionalUpdateIsShownAfterPreviousOneWasPostponed() async {
+    let store = Store(initialState: Launching.State()) {
+      Launching()
+    }
+
+    store.send(.setAppUpdateStatus(optionalUpdate(message: "New version")))
+    store.send(.optionalUpdateAlert(.dismiss))
+    store.send(.setAppUpdateStatus(optionalUpdate(message: "Newer version")))
+
+    #expect(store.withState(\.optionalUpdateAlert) != nil)
+    #expect(store.withState(\.isOptionalUpdateDismissed) == false)
+  }
+
+  @Test
+  func openNoticeStaysOpenWhenFetchedAgain() async {
+    let store = Store(initialState: Launching.State()) {
+      Launching()
+    }
+
+    store.send(.setAppUpdateStatus(notice(message: "Please read")))
+    store.send(.setAppUpdateStatus(notice(message: "Please read")))
+
+    #expect(store.withState(\.noticeAlert) != nil)
+  }
+
+  @Test(arguments: [
+    AppUpdateStatus.valid,
+    .notice(NoticeAlert(title: "Notice", message: "Please read", isAppTerminated: true, doneURL: nil)),
+  ])
+  func dismissedNoticeIsShownAgainAfterAnotherStatus(_ other: AppUpdateStatus) async {
+    let store = Store(initialState: Launching.State()) {
+      Launching()
+    }
+
+    store.send(.setAppUpdateStatus(notice(message: "Please read")))
+    store.send(.noticeAlert(.dismiss))
+    store.send(.setAppUpdateStatus(other))
+    store.send(.setAppUpdateStatus(notice(message: "Please read")))
+
+    #expect(store.withState(\.noticeAlert) != nil)
+  }
+
+  @Test
+  func changedNoticeIsShownAfterPreviousOneWasDismissed() async {
+    let store = Store(initialState: Launching.State()) {
+      Launching()
+    }
+
+    store.send(.setAppUpdateStatus(notice(message: "Please read")))
+    store.send(.noticeAlert(.dismiss))
+    store.send(.setAppUpdateStatus(notice(message: "Extended by an hour")))
+
+    #expect(store.withState(\.noticeAlert) != nil)
+    #expect(store.withState(\.isNoticeDismissed) == false)
+  }
+
+  @Test
+  func dismissedNoticeStaysClosedAfterFetchError() async {
+    let store = Store(initialState: Launching.State()) {
+      Launching()
+    } withDependencies: {
+      $0.launchingService = StubLaunchingService(status: notice(message: "Please read"))
+    }
+
+    store.send(.setAppUpdateStatus(notice(message: "Please read")))
+    store.send(.noticeAlert(.dismiss))
+    store.send(.showFetchErrorAlert(errorMessage: "Network failed"))
+    await store.send(.appUpdateFetchErrorAlert(.dismiss)).finish()
+
+    #expect(store.withState(\.isFetching) == false)
+    #expect(store.withState(\.noticeAlert) == nil)
   }
 
   @Test
@@ -431,6 +601,17 @@ struct LaunchingViewTests {
       $0.noticeAlert = nil
     }
   }
+}
+
+private func optionalUpdate(message: String) -> AppUpdateStatus {
+  .optionalUpdateRequired(
+    UpdateAlert(title: "Update", message: message, alertDoneLinkURL: URL(string: "https://example.com/store")!)
+  )
+}
+
+/// 닫을 수 있고 링크가 없는 공지
+private func notice(message: String) -> AppUpdateStatus {
+  .notice(NoticeAlert(title: "Notice", message: message, isAppTerminated: false, doneURL: nil))
 }
 
 private final class StubLaunchingService: LaunchingInteractable {
