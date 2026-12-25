@@ -17,7 +17,7 @@ let package = Package(
     ],
     dependencies: [
       .package(url: "https://github.com/pointfreeco/swift-composable-architecture", from: "1.25.5"),
-      .package(url: "https://github.com/swift-man/LaunchingService", from: "0.9.2"),
+      .package(url: "https://github.com/swift-man/LaunchingService", from: "0.9.4"),
     ],
     targets: [
         .target(
