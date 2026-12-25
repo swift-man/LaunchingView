@@ -6,7 +6,7 @@
 
 ![Badge](https://img.shields.io/badge/swift-white.svg?style=flat-square&logo=Swift)
 ![Badge](https://img.shields.io/badge/SwiftUI-001b87.svg?style=flat-square&logo=Swift&logoColor=black)
-![Badge - Version](https://img.shields.io/badge/Version-0.9.3-1177AA?style=flat-square)
+![Badge - Version](https://img.shields.io/badge/Version-0.9.4-1177AA?style=flat-square)
 ![Badge - Swift Package Manager](https://img.shields.io/badge/SPM-compatible-orange?style=flat-square)
 ![Badge - Platform](https://img.shields.io/badge/macOS-v13.0-yellow?style=flat-square)
 ![Badge - Platform](https://img.shields.io/badge/iOS-v16.0-yellow?style=flat-square)
@@ -189,6 +189,6 @@ extension LaunchingAlertDefaultText: @retroactive DependencyKey {
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/swift-man/LaunchingView.git", from: "0.9.3")
+    .package(url: "https://github.com/swift-man/LaunchingView.git", from: "0.9.4")
 ]
 ```
