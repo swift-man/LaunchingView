@@ -375,9 +375,103 @@ struct LaunchingViewTests {
 
     await store.send(.noticeAlert(.dismiss)) {
       $0.noticeAlert = nil
+      $0.isNoticeDismissed = true
     }.finish()
 
     #expect(await recorder.openedURLs() == [url])
+  }
+
+  @Test
+  func returningFromNoticeLinkLeavesAppUsable() async {
+    let status = AppUpdateStatus.notice(
+      NoticeAlert(
+        title: "Notice",
+        message: "Please read",
+        isAppTerminated: false,
+        doneURL: URL(string: "https://example.com/notice")!
+      )
+    )
+    let recorder = ExternalActionRecorder()
+    let store = Store(initialState: Launching.State()) {
+      Launching()
+    } withDependencies: {
+      $0.launchingService = StubLaunchingService(status: status)
+      $0.openURL = OpenURLEffect { url in
+        await recorder.open(url)
+        return true
+      }
+    }
+
+    await store.send(.fetchAppUpdateStatus).finish()
+    #expect(store.withState(\.noticeAlert) != nil)
+
+    await store.send(.noticeAlert(.dismiss)).finish()
+    #expect(await recorder.openedURLs().count == 1)
+
+    // The user returns from the link and the scene becomes active again.
+    await store.send(.fetchAppUpdateStatus).finish()
+    #expect(store.withState(\.noticeAlert) == nil)
+    #expect(store.withState(\.displayContentView))
+  }
+
+  @Test
+  func openNoticeStaysOpenWhenFetchedAgain() async {
+    let store = Store(initialState: Launching.State()) {
+      Launching()
+    }
+
+    store.send(.setAppUpdateStatus(notice(message: "Please read")))
+    store.send(.setAppUpdateStatus(notice(message: "Please read")))
+
+    #expect(store.withState(\.noticeAlert) != nil)
+  }
+
+  @Test(arguments: [
+    AppUpdateStatus.valid,
+    .notice(NoticeAlert(title: "Notice", message: "Please read", isAppTerminated: true, doneURL: nil)),
+  ])
+  func dismissedNoticeIsShownAgainAfterAnotherStatus(_ other: AppUpdateStatus) async {
+    let store = Store(initialState: Launching.State()) {
+      Launching()
+    }
+
+    store.send(.setAppUpdateStatus(notice(message: "Please read")))
+    store.send(.noticeAlert(.dismiss))
+    store.send(.setAppUpdateStatus(other))
+    store.send(.setAppUpdateStatus(notice(message: "Please read")))
+
+    #expect(store.withState(\.noticeAlert) != nil)
+  }
+
+  @Test
+  func changedNoticeIsShownAfterPreviousOneWasDismissed() async {
+    let store = Store(initialState: Launching.State()) {
+      Launching()
+    }
+
+    store.send(.setAppUpdateStatus(notice(message: "Please read")))
+    store.send(.noticeAlert(.dismiss))
+    store.send(.setAppUpdateStatus(notice(message: "Extended by an hour")))
+
+    #expect(store.withState(\.noticeAlert) != nil)
+    #expect(store.withState(\.isNoticeDismissed) == false)
+  }
+
+  @Test
+  func dismissedNoticeStaysClosedAfterFetchError() async {
+    let store = Store(initialState: Launching.State()) {
+      Launching()
+    } withDependencies: {
+      $0.launchingService = StubLaunchingService(status: notice(message: "Please read"))
+    }
+
+    store.send(.setAppUpdateStatus(notice(message: "Please read")))
+    store.send(.noticeAlert(.dismiss))
+    store.send(.showFetchErrorAlert(errorMessage: "Network failed"))
+    await store.send(.appUpdateFetchErrorAlert(.dismiss)).finish()
+
+    #expect(store.withState(\.isFetching) == false)
+    #expect(store.withState(\.noticeAlert) == nil)
   }
 
   @Test
@@ -431,6 +525,11 @@ struct LaunchingViewTests {
       $0.noticeAlert = nil
     }
   }
+}
+
+/// 닫을 수 있고 링크가 없는 공지
+private func notice(message: String) -> AppUpdateStatus {
+  .notice(NoticeAlert(title: "Notice", message: message, isAppTerminated: false, doneURL: nil))
 }
 
 private final class StubLaunchingService: LaunchingInteractable {

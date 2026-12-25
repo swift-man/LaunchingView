@@ -42,6 +42,9 @@ struct Launching: Reducer {
     
     @Presents var noticeAlert: AlertState<Action.NoticeAlert>?
 
+    /// appUpdateStatus 의 공지를 사용자가 닫았는지 여부. 같은 공지가 이어지는 동안 다시 띄우지 않습니다.
+    var isNoticeDismissed = false
+
     var blockingAlert: BlockingAlert?
   }
   
@@ -141,6 +144,9 @@ struct Launching: Reducer {
       state.isFetching = false
       let hasPendingFetch = state.hasPendingFetch
       state.hasPendingFetch = false
+      // 공지 alert 의 하나뿐인 버튼은 링크를 엽니다. 링크에서 돌아왔을 때 같은 공지를 다시 띄우면
+      // 돌아올 때마다 앱 밖으로 나가게 되어 본 화면을 쓸 수 없습니다.
+      state.isNoticeDismissed = state.isNoticeDismissed && state.appUpdateStatus == appVersionStatus
       state.appUpdateStatus = appVersionStatus
       state.appUpdateFetchErrorAlert = nil
       
@@ -208,10 +214,12 @@ struct Launching: Reducer {
         } else {
           state.displayContentView = true
           state.blockingAlert = nil
-          state.noticeAlert = AlertState {
-            TextState(title)
-          } message: {
-            TextState(message)
+          if !state.isNoticeDismissed {
+            state.noticeAlert = AlertState {
+              TextState(title)
+            } message: {
+              TextState(message)
+            }
           }
         }
         return fetchAgainIfNeeded(hasPendingFetch)
@@ -253,6 +261,7 @@ struct Launching: Reducer {
         
       case .notice(let noticeAlert):
         guard !noticeAlert.isAppTerminated else { return .none }
+        state.isNoticeDismissed = true
         return openExternalURL(noticeAlert.doneURL)
       }
 

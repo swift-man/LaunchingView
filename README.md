@@ -51,7 +51,7 @@
 2. 상태가 `.valid`이면 content view를 노출합니다.
 3. 상태가 `.optionalUpdateRequired`이면 선택 업데이트 alert를 표시합니다.
 4. 상태가 `.forcedUpdateRequired`이면 업데이트 URL을 열 수 있는 차단 화면을 표시합니다.
-5. 상태가 `.notice`이면 공지 alert 또는 차단 화면을 표시합니다.
+5. 상태가 `.notice`이면 공지 alert 또는 차단 화면을 표시합니다. 한 번 닫은 공지 alert는 서버가 같은 공지를 주는 동안 다시 표시하지 않고, 내용이 바뀌거나 앱을 새로 켜면 다시 표시합니다.
 6. 앱이 다시 active 상태가 되면 최신 정책을 다시 확인합니다.
 
 ## 화면 설정
