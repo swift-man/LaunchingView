@@ -154,8 +154,7 @@ struct Launching: Reducer {
       // 공지 alert 의 하나뿐인 버튼은 링크를 엽니다. 링크에서 돌아왔을 때 같은 공지를 다시 띄우면
       // 돌아올 때마다 앱 밖으로 나가게 되어 본 화면을 쓸 수 없습니다.
       state.isNoticeDismissed = state.isNoticeDismissed && state.appUpdateStatus == appVersionStatus
-      // 선택 업데이트 alert 도 같습니다. 미룬 안내를 돌아올 때마다 다시 띄우면, alert 가 뜨면서
-      // 앱이 띄워 둔 시트가 닫혀 사용자가 작성하던 내용이 사라집니다.
+      // 선택 업데이트 alert 도 같습니다. 미룬 안내를 돌아올 때마다 다시 띄우면 사용자가 하던 일이 매번 끊깁니다.
       state.isOptionalUpdateDismissed =
         state.isOptionalUpdateDismissed && state.appUpdateStatus == appVersionStatus
       state.appUpdateStatus = appVersionStatus
