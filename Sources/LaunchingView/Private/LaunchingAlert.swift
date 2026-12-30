@@ -20,7 +20,9 @@ extension View {
   ) -> some View {
 #if os(iOS)
     background(
-      AlertWindowPresenter(alert: item.wrappedValue?.withState { $0 }) { action in
+      AlertWindowPresenter(alert: item.wrappedValue?.withState { $0 }) { alert, action in
+        // 버튼을 누르는 사이 안내가 바뀌었으면, 이전 안내의 버튼으로 새 안내를 닫지 않습니다.
+        guard item.wrappedValue?.withState({ $0 }) == alert else { return }
         if let action {
           item.wrappedValue?.send(action)
         }

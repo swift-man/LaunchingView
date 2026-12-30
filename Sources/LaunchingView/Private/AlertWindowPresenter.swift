@@ -12,8 +12,8 @@ import UIKit
 @available(iOS 16.0, *)
 struct AlertWindowPresenter<Action: Equatable>: UIViewRepresentable {
   let alert: AlertState<Action>?
-  /// 사용자가 버튼을 눌러 alert 가 닫힌 뒤 호출합니다. 동작이 없는 버튼이면 `nil` 을 넘깁니다.
-  let onButtonTapped: (Action?) -> Void
+  /// 사용자가 버튼을 눌러 alert 가 닫힌 뒤, 닫힌 alert 와 버튼의 동작을 넘깁니다. 동작이 없는 버튼이면 `nil` 입니다.
+  let onButtonTapped: (AlertState<Action>, Action?) -> Void
 
   func makeUIView(context: Context) -> AlertAnchorView<Action> {
     AlertAnchorView()
@@ -24,7 +24,7 @@ struct AlertWindowPresenter<Action: Equatable>: UIViewRepresentable {
   }
 
   static func dismantleUIView(_ view: AlertAnchorView<Action>, coordinator: ()) {
-    view.update(alert: nil, onButtonTapped: { _ in })
+    view.update(alert: nil, onButtonTapped: { _, _ in })
   }
 }
 
@@ -33,9 +33,8 @@ struct AlertWindowPresenter<Action: Equatable>: UIViewRepresentable {
 final class AlertAnchorView<Action: Equatable>: UIView {
   private var requestedAlert: AlertState<Action>?
   private var presentedAlert: AlertState<Action>?
-  private var onButtonTapped: (Action?) -> Void = { _ in }
-  private var alertWindow: UIWindow?
-  private weak var previousKeyWindow: UIWindow?
+  private var onButtonTapped: (AlertState<Action>, Action?) -> Void = { _, _ in }
+  private var alertWindow: AlertWindow?
   // 앱이 전체 화면을 띄우면 본 화면이 창에서 빠져 `window` 가 nil 이 되므로 마지막 창을 기억합니다.
   private weak var hostWindow: UIWindow?
 
@@ -56,7 +55,10 @@ final class AlertAnchorView<Action: Equatable>: UIView {
     schedulePresentation()
   }
 
-  func update(alert: AlertState<Action>?, onButtonTapped: @escaping (Action?) -> Void) {
+  func update(
+    alert: AlertState<Action>?,
+    onButtonTapped: @escaping (AlertState<Action>, Action?) -> Void
+  ) {
     self.onButtonTapped = onButtonTapped
     requestedAlert = alert
     schedulePresentation()
@@ -79,7 +81,7 @@ final class AlertAnchorView<Action: Equatable>: UIView {
           let scene = hostWindow.windowScene
     else { return }
 
-    let window = UIWindow(windowScene: scene)
+    let window = AlertWindow(windowScene: scene)
     let rootViewController = AlertWindowRootViewController(hostWindow: hostWindow)
     window.rootViewController = rootViewController
     window.windowLevel = .alert
@@ -89,7 +91,9 @@ final class AlertAnchorView<Action: Equatable>: UIView {
       window.overrideUserInterfaceStyle = traitCollection.userInterfaceStyle
     }
 
-    previousKeyWindow = scene.keyWindow
+    // 안내 종류가 바뀔 때는 이전 alert 창이 아직 떠 있을 수 있습니다. 곧 사라질 그 창 대신 앱의 창을 기억합니다.
+    let keyWindow = scene.keyWindow
+    window.previousKeyWindow = (keyWindow as? AlertWindow)?.previousKeyWindow ?? keyWindow
     alertWindow = window
     presentedAlert = requestedAlert
     window.makeKeyAndVisible()
@@ -106,11 +110,12 @@ final class AlertAnchorView<Action: Equatable>: UIView {
       preferredStyle: .alert
     )
     let finish: (Action?) -> Void = { [weak self, weak window] action in
-      guard let self, let window, window === alertWindow else { return }
+      // 바뀐 안내가 표시를 기다리고 있으면 그 안내가 이 창을 대신합니다.
+      guard let self, let window, window === alertWindow, requestedAlert == alert else { return }
       requestedAlert = nil
       presentedAlert = nil
       closeAlertWindow()
-      onButtonTapped(action)
+      onButtonTapped(alert, action)
     }
 
     for button in alert.buttons {
@@ -134,11 +139,17 @@ final class AlertAnchorView<Action: Equatable>: UIView {
     guard let alertWindow else { return }
     // 쓰던 입력창의 키보드가 돌아오도록 원래 창에 입력을 돌려줍니다.
     if alertWindow.isKeyWindow {
-      previousKeyWindow?.makeKey()
+      alertWindow.previousKeyWindow?.makeKey()
     }
     alertWindow.isHidden = true
     self.alertWindow = nil
   }
+}
+
+/// 닫을 때 입력을 돌려줄 앱의 창을 기억하는 alert 창입니다.
+@available(iOS 16.0, *)
+private final class AlertWindow: UIWindow {
+  weak var previousKeyWindow: UIWindow?
 }
 
 /// alert 창이 앱의 화면 방향과 상태 막대를 바꾸지 않도록 본 화면의 설정을 따릅니다.
