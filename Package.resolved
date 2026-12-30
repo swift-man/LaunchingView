@@ -1,5 +1,5 @@
 {
-  "originHash" : "5ea60122b1a916d32bf1b048fcd1377bc7563ce81c7f2e10f0bd68dd64e5a6ef",
+  "originHash" : "1a022b2eee368c3ada4141fc5cd3911f54923d03f17565089964bdb8248e7994",
   "pins" : [
     {
       "identity" : "abseil-cpp-binary",
@@ -105,8 +105,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/swift-man/LaunchingService",
       "state" : {
-        "revision" : "88d9ee3debca4408c0c916cd0ffd8560aa18111c",
-        "version" : "0.9.2"
+        "revision" : "1ce76ba36edfaf2956a14a9ab72caef13336d7cb",
+        "version" : "0.9.4"
       }
     },
     {
