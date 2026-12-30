@@ -92,8 +92,11 @@ final class AlertAnchorView<Action: Equatable>: UIView {
     }
 
     // 안내 종류가 바뀔 때는 이전 alert 창이 아직 떠 있을 수 있습니다. 곧 사라질 그 창 대신 앱의 창을 기억합니다.
-    let keyWindow = scene.keyWindow
-    window.previousKeyWindow = (keyWindow as? AlertWindow)?.previousKeyWindow ?? keyWindow
+    if let previousAlertWindow = scene.keyWindow as? AlertWindow {
+      window.previousKeyWindow = previousAlertWindow.previousKeyWindow
+    } else {
+      window.previousKeyWindow = scene.keyWindow
+    }
     alertWindow = window
     presentedAlert = requestedAlert
     window.makeKeyAndVisible()
