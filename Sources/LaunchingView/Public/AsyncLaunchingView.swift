@@ -40,14 +40,14 @@ public struct AsyncLaunchingView<Content: View>: View {
 
       launchContent(store: store)
         .onChange(of: scenePhase, perform: handleScenePhaseChange)
-        .alert($store.scope(state: \.optionalUpdateAlert, action: \.optionalUpdateAlert))
-        .alert(
+        .launchingAlert($store.scope(state: \.optionalUpdateAlert, action: \.optionalUpdateAlert))
+        .launchingAlert(
           $store.scope(
             state: \.appUpdateFetchErrorAlert,
             action: \.appUpdateFetchErrorAlert
           )
         )
-        .alert($store.scope(state: \.noticeAlert, action: \.noticeAlert))
+        .launchingAlert($store.scope(state: \.noticeAlert, action: \.noticeAlert))
     }
   }
 
