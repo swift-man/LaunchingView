@@ -139,7 +139,7 @@ final class AlertAnchorView<Action: Equatable>: UIView {
     guard let alertWindow else { return }
     // 쓰던 입력창의 키보드가 돌아오도록 원래 창에 입력을 돌려줍니다.
     if alertWindow.isKeyWindow {
-      alertWindow.previousKeyWindow?.makeKey()
+      (alertWindow.previousKeyWindow ?? hostWindow)?.makeKey()
     }
     alertWindow.isHidden = true
     self.alertWindow = nil
